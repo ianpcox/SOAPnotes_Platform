@@ -1,0 +1,176 @@
+/**
+ * Example Unit Test for SOAP Note Service
+ * 
+ * This is a template showing the structure and approach for unit tests.
+ * Copy and adapt for your specific implementation.
+ */
+
+import { describe, it, expect, beforeEach, jest } from '@jest/globals';
+import { SoapNoteService } from '../../../src/services/soap-note-service';
+import { SoapNoteRepository } from '../../../src/repositories/soap-note-repository';
+import { SoapNoteFactory } from '../../fixtures/factories/soap-note-factory';
+
+describe('SOAP Note Service', () => {
+  let service: SoapNoteService;
+  let mockRepository: jest.Mocked<SoapNoteRepository>;
+
+  beforeEach(() => {
+    // Create mock repository
+    mockRepository = {
+      save: jest.fn(),
+      findById: jest.fn(),
+      findByPatientId: jest.fn(),
+      update: jest.fn(),
+      delete: jest.fn()
+    } as any;
+
+    // Create service with mocked dependencies
+    service = new SoapNoteService(mockRepository);
+  });
+
+  describe('createSoapNote', () => {
+    it('should create a new SOAP note with all required fields', async () => {
+      // Arrange
+      const noteData = SoapNoteFactory.createMinimal();
+      const savedNote = { ...noteData, id: 'note-123' };
+      mockRepository.save.mockResolvedValue(savedNote);
+
+      // Act
+      const result = await service.createSoapNote(noteData);
+
+      // Assert
+      expect(result).toBeDefined();
+      expect(result.id).toBe('note-123');
+      expect(result.status).toBe('draft');
+      expect(result.version).toBe(1);
+      expect(mockRepository.save).toHaveBeenCalledWith(
+        expect.objectContaining({
+          patientId: noteData.patientId,
+          status: 'draft',
+          version: 1
+        })
+      );
+    });
+
+    it('should validate SOAP note structure', async () => {
+      // Arrange
+      const invalidNote = {
+        patientId: 'patient-123',
+        // Missing required SOAP sections
+        soap: {}
+      };
+
+      // Act & Assert
+      await expect(service.createSoapNote(invalidNote as any))
+        .rejects
+        .toThrow('Invalid SOAP note structure');
+    });
+
+    it('should reject note with missing required fields', async () => {
+      // Arrange
+      const incompleteNote = {
+        patientId: 'patient-123'
+        // Missing soap field
+      };
+
+      // Act & Assert
+      await expect(service.createSoapNote(incompleteNote as any))
+        .rejects
+        .toThrow('Missing required fields');
+    });
+
+    it('should set default status to draft', async () => {
+      // Arrange
+      const noteData = SoapNoteFactory.createMinimal({ status: undefined });
+      mockRepository.save.mockResolvedValue({ ...noteData, id: 'note-123' });
+
+      // Act
+      const result = await service.createSoapNote(noteData);
+
+      // Assert
+      expect(result.status).toBe('draft');
+    });
+
+    it('should assign version 1 to new notes', async () => {
+      // Arrange
+      const noteData = SoapNoteFactory.createMinimal();
+      mockRepository.save.mockResolvedValue({ ...noteData, id: 'note-123' });
+
+      // Act
+      const result = await service.createSoapNote(noteData);
+
+      // Assert
+      expect(result.version).toBe(1);
+    });
+  });
+
+  describe('getSoapNote', () => {
+    it('should retrieve note by ID', async () => {
+      // Arrange
+      const noteId = 'note-123';
+      const expectedNote = SoapNoteFactory.createMinimal({ id: noteId });
+      mockRepository.findById.mockResolvedValue(expectedNote);
+
+      // Act
+      const result = await service.getSoapNote(noteId);
+
+      // Assert
+      expect(result).toEqual(expectedNote);
+      expect(mockRepository.findById).toHaveBeenCalledWith(noteId);
+    });
+
+    it('should return 404 for non-existent note', async () => {
+      // Arrange
+      mockRepository.findById.mockResolvedValue(null);
+
+      // Act & Assert
+      await expect(service.getSoapNote('non-existent'))
+        .rejects
+        .toThrow('Note not found');
+    });
+  });
+
+  describe('shareSoapNote', () => {
+    it('should share note with specified user', async () => {
+      // Arrange
+      const noteId = 'note-123';
+      const userId = 'advisor-456';
+      const permissions = ['read', 'comment'];
+      const note = SoapNoteFactory.createMinimal({ id: noteId });
+      mockRepository.findById.mockResolvedValue(note);
+      mockRepository.update.mockResolvedValue({
+        ...note,
+        sharing: {
+          ...note.sharing,
+          sharedWith: [{
+            userId,
+            role: 'wellness_advisor',
+            name: 'Test Advisor',
+            sharedAt: new Date(),
+            permissions,
+            viewedAt: null
+          }]
+        }
+      });
+
+      // Act
+      const result = await service.shareSoapNote(noteId, userId, permissions);
+
+      // Assert
+      expect(result.sharing.sharedWith).toHaveLength(1);
+      expect(result.sharing.sharedWith[0].userId).toBe(userId);
+      expect(result.sharing.sharedWith[0].permissions).toEqual(permissions);
+    });
+
+    it('should validate user exists before sharing', async () => {
+      // Arrange
+      const noteId = 'note-123';
+      const invalidUserId = 'invalid-user';
+
+      // Act & Assert
+      await expect(service.shareSoapNote(noteId, invalidUserId, ['read']))
+        .rejects
+        .toThrow('User not found');
+    });
+  });
+});

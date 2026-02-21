@@ -1,0 +1,197 @@
+/**
+ * Example Integration Test for SOAP Notes API
+ * 
+ * Tests the full API endpoint including database interactions
+ */
+
+import { describe, it, expect, beforeAll, afterAll, beforeEach } from '@jest/globals';
+import request from 'supertest';
+import { app } from '../../../src/app';
+import { DatabaseSeeder } from '../../fixtures/seeders/database-seeder';
+import { testConfig } from '../../config/test-config';
+
+describe('SOAP Notes API Integration Tests', () => {
+  let providerToken: string;
+  let advisorToken: string;
+  let patientId: string;
+  let providerId: string;
+  let advisorId: string;
+
+  beforeAll(async () => {
+    // Set up test database
+    await DatabaseSeeder.seedUsers();
+    const users = await DatabaseSeeder.getTestUsers();
+    providerId = users.provider.id;
+    advisorId = users.advisor.id;
+    patientId = users.patient.id;
+
+    // Get auth tokens
+    providerToken = await getAuthToken(users.provider.email, 'password');
+    advisorToken = await getAuthToken(users.advisor.email, 'password');
+  });
+
+  afterAll(async () => {
+    // Clean up test data
+    await DatabaseSeeder.cleanup();
+  });
+
+  describe('POST /api/v1/soap-notes', () => {
+    it('should create SOAP note with valid data', async () => {
+      const response = await request(app)
+        .post('/api/v1/soap-notes')
+        .set('Authorization', `Bearer ${providerToken}`)
+        .set('Content-Type', 'application/json')
+        .send({
+          patientId,
+          soap: {
+            subjective: {
+              chiefComplaint: 'Low energy',
+              historyOfPresentIllness: 'Patient reports fatigue...'
+            },
+            objective: {
+              vitalSigns: { bloodPressure: '120/80' },
+              labResults: []
+            },
+            assessment: {
+              diagnosis: ['Hypogonadism']
+            },
+            plan: {
+              treatmentPlan: {
+                medications: []
+              }
+            }
+          }
+        });
+
+      expect(response.status).toBe(201);
+      expect(response.body.id).toBeDefined();
+      expect(response.body.status).toBe('draft');
+      expect(response.body.version).toBe(1);
+    });
+
+    it('should reject request without authentication', async () => {
+      const response = await request(app)
+        .post('/api/v1/soap-notes')
+        .set('Content-Type', 'application/json')
+        .send({ patientId, soap: {} });
+
+      expect(response.status).toBe(401);
+    });
+
+    it('should reject request with invalid token', async () => {
+      const response = await request(app)
+        .post('/api/v1/soap-notes')
+        .set('Authorization', 'Bearer invalid-token')
+        .set('Content-Type', 'application/json')
+        .send({ patientId, soap: {} });
+
+      expect(response.status).toBe(401);
+    });
+
+    it('should create sharing records when shareWith provided', async () => {
+      const response = await request(app)
+        .post('/api/v1/soap-notes')
+        .set('Authorization', `Bearer ${providerToken}`)
+        .set('Content-Type', 'application/json')
+        .send({
+          patientId,
+          soap: { /* ... */ },
+          shareWith: [advisorId]
+        });
+
+      expect(response.status).toBe(201);
+      expect(response.body.sharedWith).toHaveLength(1);
+      expect(response.body.sharedWith[0].userId).toBe(advisorId);
+    });
+  });
+
+  describe('GET /api/v1/soap-notes/:id', () => {
+    let noteId: string;
+
+    beforeEach(async () => {
+      // Create a note for testing
+      const createResponse = await request(app)
+        .post('/api/v1/soap-notes')
+        .set('Authorization', `Bearer ${providerToken}`)
+        .send({ patientId, soap: { /* ... */ } });
+      noteId = createResponse.body.id;
+    });
+
+    it('should return note for medical provider', async () => {
+      const response = await request(app)
+        .get(`/api/v1/soap-notes/${noteId}`)
+        .set('Authorization', `Bearer ${providerToken}`);
+
+      expect(response.status).toBe(200);
+      expect(response.body.id).toBe(noteId);
+      expect(response.body.soap).toBeDefined();
+      // Provider should see full data including exact lab values
+      if (response.body.soap.objective.labResults.length > 0) {
+        expect(response.body.soap.objective.labResults[0].value).toBeDefined();
+      }
+    });
+
+    it('should return filtered note for wellness advisor', async () => {
+      // First share the note
+      await request(app)
+        .post(`/api/v1/soap-notes/${noteId}/share`)
+        .set('Authorization', `Bearer ${providerToken}`)
+        .send({ userId: advisorId, permissions: ['read'] });
+
+      const response = await request(app)
+        .get(`/api/v1/soap-notes/${noteId}`)
+        .set('Authorization', `Bearer ${advisorToken}`);
+
+      expect(response.status).toBe(200);
+      expect(response.body.id).toBe(noteId);
+      // Advisor should see filtered data - no exact lab values
+      if (response.body.soap.objective.labResults.length > 0) {
+        expect(response.body.soap.objective.labResults[0].value).toBeUndefined();
+        expect(response.body.soap.objective.labResults[0].status).toBeDefined();
+      }
+    });
+
+    it('should return 404 for non-existent note', async () => {
+      const response = await request(app)
+        .get('/api/v1/soap-notes/non-existent-id')
+        .set('Authorization', `Bearer ${providerToken}`);
+
+      expect(response.status).toBe(404);
+    });
+
+    it('should return 403 for unauthorized access', async () => {
+      // Create note but don't share with advisor
+      const createResponse = await request(app)
+        .post('/api/v1/soap-notes')
+        .set('Authorization', `Bearer ${providerToken}`)
+        .send({ patientId, soap: { /* ... */ } });
+      const unsharedNoteId = createResponse.body.id;
+
+      const response = await request(app)
+        .get(`/api/v1/soap-notes/${unsharedNoteId}`)
+        .set('Authorization', `Bearer ${advisorToken}`);
+
+      expect(response.status).toBe(403);
+    });
+
+    it('should log access in audit log', async () => {
+      await request(app)
+        .get(`/api/v1/soap-notes/${noteId}`)
+        .set('Authorization', `Bearer ${providerToken}`);
+
+      // Verify audit log entry created
+      const auditLog = await testConfig.database.query(
+        'SELECT * FROM access_logs WHERE soap_note_id = $1',
+        [noteId]
+      );
+      expect(auditLog.rows.length).toBeGreaterThan(0);
+    });
+  });
+});
+
+async function getAuthToken(email: string, password: string): Promise<string> {
+  const response = await request(app)
+    .post('/api/v1/auth/login')
+    .send({ email, password });
+  return response.body.token;
+}

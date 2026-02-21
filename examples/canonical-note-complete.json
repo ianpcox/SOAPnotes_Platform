@@ -1,0 +1,254 @@
+{
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "patientId": "660e8400-e29b-41d4-a716-446655440001",
+  "version": 1,
+  "createdBy": {
+    "userId": "770e8400-e29b-41d4-a716-446655440002",
+    "role": "medical_provider",
+    "name": "Dr. Jane Smith"
+  },
+  "createdAt": "2026-01-23T10:30:00Z",
+  "updatedAt": "2026-01-23T10:30:00Z",
+  "status": "final",
+  "soap": {
+    "subjective": {
+      "chiefComplaint": "Fatigue, low energy, and decreased libido for past 6 months",
+      "historyOfPresentIllness": "45-year-old male presents with complaints of persistent fatigue and low energy levels over the past 6 months. Patient reports difficulty maintaining energy throughout the day, requiring multiple naps. Also notes decreased libido and difficulty with concentration. Denies fever, weight loss, or other constitutional symptoms.",
+      "patientReportedSymptoms": [
+        "fatigue",
+        "low energy",
+        "decreased libido",
+        "difficulty concentrating",
+        "mood changes"
+      ],
+      "patientConcerns": "Patient is concerned about impact on work performance and relationships",
+      "socialHistory": {
+        "smoking": "never",
+        "alcohol": "occasional",
+        "exercise": "2-3 times per week, moderate intensity",
+        "diet": "Generally healthy, Mediterranean-style diet"
+      },
+      "familyHistory": [
+        "Father: Type 2 diabetes",
+        "Mother: Hypertension"
+      ],
+      "allergies": [
+        {
+          "allergen": "Penicillin",
+          "reaction": "Rash",
+          "severity": "moderate"
+        }
+      ]
+    },
+    "objective": {
+      "vitalSigns": {
+        "bloodPressure": "128/82",
+        "heartRate": 72,
+        "temperature": 98.6,
+        "temperatureUnit": "F",
+        "weight": 185,
+        "weightUnit": "lbs",
+        "height": 70,
+        "heightUnit": "in",
+        "bmi": 26.5,
+        "respiratoryRate": 16,
+        "oxygenSaturation": 98
+      },
+      "physicalExamination": "Well-appearing male in no acute distress. HEENT: Normal. Cardiovascular: Regular rate and rhythm, no murmurs. Respiratory: Clear to auscultation bilaterally. Abdomen: Soft, non-tender, non-distended. Extremities: No edema. Neurological: Alert and oriented, cranial nerves intact.",
+      "labResults": [
+        {
+          "testName": "Testosterone, Total",
+          "value": 320,
+          "unit": "ng/dL",
+          "referenceRange": "300-1000",
+          "date": "2026-01-20",
+          "status": "below_optimal",
+          "labName": "LabCorp",
+          "orderNumber": "LAB-12345"
+        },
+        {
+          "testName": "CBC",
+          "value": null,
+          "date": "2026-01-20",
+          "status": "optimal",
+          "labName": "LabCorp",
+          "orderNumber": "LAB-12346",
+          "notes": "All values within normal limits"
+        },
+        {
+          "testName": "Lipid Panel",
+          "value": null,
+          "date": "2026-01-20",
+          "status": "optimal",
+          "labName": "LabCorp",
+          "orderNumber": "LAB-12347"
+        }
+      ],
+      "diagnosticTests": [
+        {
+          "testName": "EKG",
+          "testDate": "2026-01-23",
+          "results": "Normal sinus rhythm",
+          "provider": "Dr. Jane Smith"
+        }
+      ]
+    },
+    "assessment": {
+      "diagnosis": [
+        "Hypogonadism, unspecified",
+        "Fatigue, unspecified"
+      ],
+      "icd10Codes": [
+        "E29.1",
+        "R53.83"
+      ],
+      "clinicalImpression": "45-year-old male with symptoms consistent with low testosterone. Lab results confirm total testosterone of 320 ng/dL, which is below optimal range. Patient is a good candidate for testosterone replacement therapy.",
+      "differentialDiagnosis": [
+        "Primary hypogonadism",
+        "Secondary hypogonadism",
+        "Sleep apnea",
+        "Depression"
+      ],
+      "riskFactors": [
+        "Age",
+        "Family history of metabolic disorders"
+      ],
+      "severity": "moderate"
+    },
+    "plan": {
+      "treatmentPlan": {
+        "medications": [
+          {
+            "name": "Testosterone Cypionate",
+            "dosage": "200mg",
+            "frequency": "weekly",
+            "route": "intramuscular injection",
+            "form": "injection",
+            "startDate": "2026-01-30",
+            "instructions": "Self-administer weekly, rotate injection sites",
+            "prescriber": "Dr. Jane Smith"
+          }
+        ],
+        "peptideProtocols": [
+          {
+            "peptideName": "BPC-157",
+            "dosage": "250mcg",
+            "frequency": "daily",
+            "route": "subcutaneous injection",
+            "duration": "4 weeks"
+          }
+        ],
+        "lifestyleModifications": [
+          "Increase sleep to 7-8 hours per night",
+          "Continue exercise routine, add strength training 2x/week",
+          "Optimize nutrition, ensure adequate protein intake"
+        ],
+        "supplements": [
+          {
+            "name": "Vitamin D3",
+            "dosage": "5000 IU",
+            "frequency": "daily",
+            "purpose": "Support bone health and immune function"
+          },
+          {
+            "name": "Zinc",
+            "dosage": "30mg",
+            "frequency": "daily",
+            "purpose": "Support testosterone production"
+          }
+        ]
+      },
+      "followUp": {
+        "nextAppointment": "2026-02-23T10:00:00Z",
+        "labsRequired": [
+          {
+            "testName": "Testosterone, Total",
+            "dueDate": "2026-03-23",
+            "priority": "routine"
+          },
+          {
+            "testName": "PSA",
+            "dueDate": "2026-03-23",
+            "priority": "routine"
+          },
+          {
+            "testName": "CBC",
+            "dueDate": "2026-03-23",
+            "priority": "routine"
+          }
+        ],
+        "wellnessAdvisorTasks": [
+          {
+            "task": "Provide injection training and education",
+            "assignedTo": "880e8400-e29b-41d4-a716-446655440003",
+            "dueDate": "2026-01-25",
+            "priority": "high",
+            "status": "pending",
+            "category": "education"
+          },
+          {
+            "task": "Follow up on lifestyle modifications",
+            "assignedTo": "880e8400-e29b-41d4-a716-446655440003",
+            "dueDate": "2026-02-10",
+            "priority": "medium",
+            "status": "pending",
+            "category": "follow-up"
+          }
+        ],
+        "referrals": []
+      },
+      "patientEducation": "Discussed testosterone replacement therapy, including benefits, risks, and monitoring requirements. Reviewed injection technique and safety precautions. Emphasized importance of regular lab monitoring.",
+      "goals": [
+        {
+          "goal": "Increase energy levels and reduce fatigue",
+          "targetDate": "2026-04-23",
+          "measurable": true
+        },
+        {
+          "goal": "Improve libido and sexual function",
+          "targetDate": "2026-04-23",
+          "measurable": true
+        },
+        {
+          "goal": "Achieve testosterone levels in optimal range (600-800 ng/dL)",
+          "targetDate": "2026-03-23",
+          "measurable": true
+        }
+      ]
+    }
+  },
+  "sharing": {
+    "visibility": "team",
+    "sharedWith": [
+      {
+        "userId": "880e8400-e29b-41d4-a716-446655440003",
+        "role": "wellness_advisor",
+        "name": "John Doe",
+        "sharedAt": "2026-01-23T10:35:00Z",
+        "permissions": ["read", "comment"],
+        "viewedAt": "2026-01-23T11:00:00Z"
+      }
+    ]
+  },
+  "tags": [
+    "testosterone",
+    "hormone-replacement",
+    "follow-up"
+  ],
+  "attachments": [
+    {
+      "id": "990e8400-e29b-41d4-a716-446655440004",
+      "type": "application/pdf",
+      "url": "/uploads/pdfs/990e8400-e29b-41d4-a716-446655440004.pdf",
+      "uploadedAt": "2026-01-23T10:30:00Z"
+    }
+  ],
+  "metadata": {
+    "encounterType": "follow-up",
+    "encounterDate": "2026-01-23",
+    "duration": 30,
+    "location": "Telehealth",
+    "source": "manual",
+    "pdfFormTemplate": null
+  }
+}

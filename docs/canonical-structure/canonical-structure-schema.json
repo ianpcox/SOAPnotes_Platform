@@ -1,0 +1,696 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://lifepacthealth.com/schemas/canonical-soap-note/v1.0.0",
+  "title": "Canonical SOAP Note Structure",
+  "description": "Canonical data structure for SOAP notes in the LifePact system",
+  "version": "1.0.0",
+  "type": "object",
+  "required": ["id", "patientId", "version", "createdBy", "createdAt", "updatedAt", "status", "soap", "sharing", "tags"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "UUID v4 identifier"
+    },
+    "patientId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "UUID v4 reference to patients table"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Version number, starts at 1, increments on updates"
+    },
+    "createdBy": {
+      "type": "object",
+      "required": ["userId", "role", "name"],
+      "properties": {
+        "userId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["medical_provider", "wellness_advisor", "patient", "admin"]
+        },
+        "name": {
+          "type": "string",
+          "description": "Full name: 'First Last'"
+        }
+      }
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 datetime"
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 datetime"
+    },
+    "parentNoteId": {
+      "type": ["string", "null"],
+      "format": "uuid",
+      "description": "UUID v4, for versioning"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["draft", "final", "archived"]
+    },
+    "soap": {
+      "type": "object",
+      "required": ["subjective", "objective", "assessment", "plan"],
+      "properties": {
+        "subjective": {
+          "type": "object",
+          "properties": {
+            "chiefComplaint": {
+              "type": "string",
+              "description": "Required for final notes"
+            },
+            "historyOfPresentIllness": {
+              "type": "string"
+            },
+            "patientReportedSymptoms": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "patientConcerns": {
+              "type": "string"
+            },
+            "wellnessAdvisorNotes": {
+              "type": ["string", "null"]
+            },
+            "socialHistory": {
+              "type": "object",
+              "properties": {
+                "smoking": {
+                  "type": "string",
+                  "enum": ["never", "former", "current"]
+                },
+                "alcohol": {
+                  "type": "string",
+                  "enum": ["none", "occasional", "moderate", "heavy"]
+                },
+                "exercise": {
+                  "type": "string"
+                },
+                "diet": {
+                  "type": "string"
+                }
+              }
+            },
+            "familyHistory": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "allergies": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "allergen": {
+                    "type": "string"
+                  },
+                  "reaction": {
+                    "type": "string"
+                  },
+                  "severity": {
+                    "type": "string",
+                    "enum": ["mild", "moderate", "severe"]
+                  }
+                },
+                "required": ["allergen", "reaction"]
+              }
+            }
+          }
+        },
+        "objective": {
+          "type": "object",
+          "required": ["labResults"],
+          "properties": {
+            "vitalSigns": {
+              "type": "object",
+              "properties": {
+                "bloodPressure": {
+                  "type": "string",
+                  "pattern": "^\\d+/\\d+",
+                  "description": "Format: '120/80' or '120/80 mmHg'"
+                },
+                "heartRate": {
+                  "type": "number",
+                  "description": "BPM"
+                },
+                "temperature": {
+                  "type": "number"
+                },
+                "temperatureUnit": {
+                  "type": "string",
+                  "enum": ["F", "C"]
+                },
+                "weight": {
+                  "type": "number"
+                },
+                "weightUnit": {
+                  "type": "string",
+                  "enum": ["lbs", "kg"]
+                },
+                "height": {
+                  "type": "number"
+                },
+                "heightUnit": {
+                  "type": "string",
+                  "enum": ["in", "cm"]
+                },
+                "bmi": {
+                  "type": "number"
+                },
+                "respiratoryRate": {
+                  "type": "number",
+                  "description": "Breaths per minute"
+                },
+                "oxygenSaturation": {
+                  "type": "number",
+                  "description": "Percentage"
+                },
+                "painScale": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10
+                }
+              }
+            },
+            "physicalExamination": {
+              "type": "string"
+            },
+            "labResults": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["testName", "date"],
+                "properties": {
+                  "testName": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "number"
+                  },
+                  "unit": {
+                    "type": "string"
+                  },
+                  "referenceRange": {
+                    "type": "string"
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "ISO 8601 date: YYYY-MM-DD"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": ["below_optimal", "optimal", "above_optimal", "critical"]
+                  },
+                  "labName": {
+                    "type": "string"
+                  },
+                  "orderNumber": {
+                    "type": "string"
+                  },
+                  "notes": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "diagnosticTests": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "testName": {
+                    "type": "string"
+                  },
+                  "testDate": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "results": {
+                    "type": "string"
+                  },
+                  "findings": {
+                    "type": "string"
+                  },
+                  "provider": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "imaging": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": ["X-ray", "MRI", "CT", "Ultrasound"]
+                  },
+                  "bodyPart": {
+                    "type": "string"
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "findings": {
+                    "type": "string"
+                  },
+                  "impression": {
+                    "type": "string"
+                  }
+                },
+                "required": ["type", "bodyPart", "date"]
+              }
+            }
+          }
+        },
+        "assessment": {
+          "type": "object",
+          "properties": {
+            "diagnosis": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Required for final notes (at least one)"
+            },
+            "clinicalImpression": {
+              "type": "string"
+            },
+            "differentialDiagnosis": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "riskFactors": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "generalStatus": {
+              "type": "string",
+              "enum": ["improving", "stable", "needs_attention"],
+              "description": "For filtered views"
+            },
+            "icd10Codes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "severity": {
+              "type": "string",
+              "enum": ["mild", "moderate", "severe"]
+            }
+          }
+        },
+        "plan": {
+          "type": "object",
+          "required": ["treatmentPlan", "followUp"],
+          "properties": {
+            "treatmentPlan": {
+              "type": "object",
+              "required": ["medications"],
+              "properties": {
+                "medications": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["name", "frequency", "route"],
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "dosage": {
+                        "type": "string"
+                      },
+                      "frequency": {
+                        "type": "string"
+                      },
+                      "route": {
+                        "type": "string"
+                      },
+                      "form": {
+                        "type": "string"
+                      },
+                      "prescriptionId": {
+                        "type": "string"
+                      },
+                      "startDate": {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      "endDate": {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      "instructions": {
+                        "type": "string"
+                      },
+                      "prescriber": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "peptideProtocols": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "peptideName": {
+                        "type": "string"
+                      },
+                      "dosage": {
+                        "type": "string"
+                      },
+                      "frequency": {
+                        "type": "string"
+                      },
+                      "route": {
+                        "type": "string"
+                      },
+                      "duration": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "lifestyleModifications": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "supplements": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "dosage": {
+                        "type": "string"
+                      },
+                      "frequency": {
+                        "type": "string"
+                      },
+                      "purpose": {
+                        "type": "string"
+                      }
+                    },
+                    "required": ["name"]
+                  }
+                },
+                "procedures": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "procedureName": {
+                        "type": "string"
+                      },
+                      "scheduledDate": {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      "provider": {
+                        "type": "string"
+                      }
+                    },
+                    "required": ["procedureName"]
+                  }
+                }
+              }
+            },
+            "followUp": {
+              "type": "object",
+              "required": ["wellnessAdvisorTasks"],
+              "properties": {
+                "nextAppointment": {
+                  "type": ["string", "null"],
+                  "format": "date-time"
+                },
+                "labsRequired": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "testName": {
+                        "type": "string"
+                      },
+                      "dueDate": {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      "priority": {
+                        "type": "string",
+                        "enum": ["routine", "urgent"]
+                      }
+                    },
+                    "required": ["testName"]
+                  }
+                },
+                "wellnessAdvisorTasks": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["task", "assignedTo", "dueDate", "priority"],
+                    "properties": {
+                      "task": {
+                        "type": "string"
+                      },
+                      "assignedTo": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "dueDate": {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      "priority": {
+                        "type": "string",
+                        "enum": ["low", "medium", "high", "urgent"]
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": ["pending", "in_progress", "completed", "cancelled"]
+                      },
+                      "notes": {
+                        "type": "string"
+                      },
+                      "category": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "referrals": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "specialty": {
+                        "type": "string"
+                      },
+                      "providerName": {
+                        "type": "string"
+                      },
+                      "reason": {
+                        "type": "string"
+                      },
+                      "priority": {
+                        "type": "string",
+                        "enum": ["routine", "urgent"]
+                      }
+                    },
+                    "required": ["specialty", "reason"]
+                  }
+                }
+              }
+            },
+            "patientEducation": {
+              "type": "string"
+            },
+            "goals": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "goal": {
+                    "type": "string"
+                  },
+                  "targetDate": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "measurable": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["goal"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "sharing": {
+      "type": "object",
+      "required": ["visibility", "sharedWith"],
+      "properties": {
+        "visibility": {
+          "type": "string",
+          "enum": ["private", "team", "patient"]
+        },
+        "sharedWith": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["userId", "role", "name", "sharedAt", "permissions"],
+            "properties": {
+              "userId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "role": {
+                "type": "string",
+                "enum": ["medical_provider", "wellness_advisor", "patient", "admin"]
+              },
+              "name": {
+                "type": "string"
+              },
+              "sharedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "permissions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": ["read", "comment", "view_history"]
+                },
+                "minItems": 1
+              },
+              "viewedAt": {
+                "type": ["string", "null"],
+                "format": "date-time"
+              }
+            }
+          }
+        }
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Array of tag strings, lowercase, no spaces"
+    },
+    "attachments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "url", "uploadedAt"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "description": "MIME type"
+          },
+          "url": {
+            "type": "string"
+          },
+          "uploadedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "encounterType": {
+          "type": "string"
+        },
+        "encounterDate": {
+          "type": "string",
+          "format": "date"
+        },
+        "duration": {
+          "type": "number",
+          "description": "Minutes"
+        },
+        "location": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string",
+          "enum": ["manual", "pdf_upload", "api", "import"]
+        },
+        "sourceId": {
+          "type": "string"
+        },
+        "pdfFormTemplate": {
+          "type": ["string", "null"]
+        }
+      }
+    },
+    "deletedAt": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    }
+  },
+  "if": {
+    "properties": {
+      "status": {
+        "const": "final"
+      }
+    }
+  },
+  "then": {
+    "required": ["soap"],
+    "properties": {
+      "soap": {
+        "required": ["subjective", "assessment"],
+        "properties": {
+          "subjective": {
+            "required": ["chiefComplaint"]
+          },
+          "assessment": {
+            "required": ["diagnosis"],
+            "properties": {
+              "diagnosis": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
